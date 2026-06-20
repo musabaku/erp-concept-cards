@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERP Concept Cards — SQL · Backend · Frontend</title>
+<style>
+  :root{
+    --bg1:#e9f1fc; --bg2:#f4f8fd; --panel:#ffffff; --ink:#16263d; --muted:#5b7088;
+    --line:#d4e1f1; --accent:#2563eb; --accent-soft:#dbe9ff;
+    --code-bg:#eff5fd; --code-ink:#173a63; --code-line:#cfe0f5;
+    --g-i:#15803d; --g-b:#d9f5e3; --y-i:#9a5b00; --y-b:#fdeecb; --b-i:#1d4ed8; --b-b:#d9e6ff;
+    --q-i:#6d28d9; --q-b:#efe7fe; --q-line:#d6c4f8; --story:#0e7490;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:radial-gradient(1100px 560px at 78% -8%,#dcebff 0,var(--bg1) 42%,var(--bg2) 100%);
+    color:var(--ink);
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;
+    display:flex;flex-direction:column;align-items:center;min-height:100%;padding:20px 16px 96px;
+  }
+  .top{width:100%;max-width:920px;display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+  .top h1{font-size:16px;margin:0;font-weight:680;letter-spacing:.2px}
+  .top .sub{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .counter{color:var(--accent);font-variant-numeric:tabular-nums;font-size:13px;font-weight:700;white-space:nowrap}
+
+  .filters{width:100%;max-width:920px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+  .filters.tiers{margin-bottom:14px}
+  .chip{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;
+        padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;transition:.12s}
+  .chip:hover{border-color:var(--accent)}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chip.layer.on{background:#0f2c52;border-color:#0f2c52}
+  select.cat{margin-left:auto;border:1px solid var(--line);background:#fff;color:var(--ink);
+             border-radius:9px;padding:6px 10px;font-size:12.5px;font-weight:600;cursor:pointer;max-width:240px}
+
+  .bar{width:100%;max-width:920px;height:4px;background:#dce7f5;border-radius:4px;overflow:hidden;margin-bottom:16px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#7aa6ff);width:0;transition:width .25s}
+
+  .card{
+    width:100%;max-width:920px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:22px 26px 24px;box-shadow:0 14px 40px rgba(37,99,235,.12),0 2px 8px rgba(20,40,70,.05);
+    animation:fade .22s ease;
+  }
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .cat{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+  .spacer{flex:1}
+  .tier{font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px}
+  .t-g{color:var(--g-i);background:var(--g-b)} .t-y{color:var(--y-i);background:var(--y-b)} .t-b{color:var(--b-i);background:var(--b-b)}
+  .star{font-size:11px;color:#c98a00;font-weight:700}
+
+  .card h2{font:620 23px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;margin:12px 0 3px;color:#0f2c52;letter-spacing:-.3px}
+  .anchor{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);margin-bottom:14px;word-break:break-all}
+  .anchor b{color:var(--accent);font-weight:600}
+
+  pre{margin:0 0 14px;background:var(--code-bg);border:1px solid var(--code-line);border-left:3px solid var(--accent);
+      border-radius:10px;padding:13px 15px;overflow-x:auto}
+  pre.tl-g{border-left-color:var(--g-i)} pre.tl-y{border-left-color:var(--y-i)} pre.tl-b{border-left-color:var(--b-i)}
+  pre code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--code-ink);white-space:pre}
+
+  .walk{margin:6px 0 2px;border:1px solid #cfeaf0;background:#f2fbfd;border-radius:12px;padding:12px 14px}
+  .walk .lbl{font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--story);margin-bottom:8px}
+  .wline{display:flex;flex-wrap:wrap;gap:6px 12px;padding:8px 0;border-bottom:1px dashed #d4e6ea;align-items:flex-start}
+  .wline:last-child{border-bottom:0;padding-bottom:0}
+  .wcode{flex:0 1 270px;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--code-ink);
+         background:#fff;border:1px solid var(--code-line);padding:3px 8px;border-radius:6px;white-space:pre-wrap;word-break:break-word}
+  .wsay{flex:1 1 260px;color:#2a4254;font-size:13.5px;line-height:1.55}
+  .wsay::before{content:'›';color:var(--story);font-weight:800;margin-right:7px}
+
+  .desc{margin:14px 0 0}
+  .desc .lbl{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--accent);margin-bottom:5px}
+  .desc p{margin:0}
+  .em,.desc .em,.answer .em{color:#0d2a4f;font-weight:680}
+  code.inl{background:var(--accent-soft);padding:1px 6px;border-radius:5px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#173a63;white-space:normal}
+
+  .quiz{margin-top:18px;background:var(--q-b);border:1px solid var(--q-line);border-radius:12px;padding:15px 17px}
+  .quiz .lbl{color:var(--q-i);font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;margin-bottom:7px}
+  .quiz .qtext{font-weight:560;color:#27184a}
+  .reveal{margin-top:12px;background:#fff;color:var(--q-i);border:1px solid var(--q-line);
+          padding:7px 14px;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:700}
+  .reveal:hover{background:#f6f0ff}
+  .answer{margin-top:11px;padding:11px 14px;border-left:3px solid var(--q-i);background:#fbf9ff;border-radius:8px;display:none;color:#33255c}
+  .answer.show{display:block}
+
+  .nav{position:fixed;bottom:0;left:0;right:0;background:rgba(244,248,253,.9);backdrop-filter:blur(10px);
+       border-top:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:18px;padding:11px}
+  .nav button{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:9px;
+              padding:9px 18px;font-size:13.5px;font-weight:650;cursor:pointer}
+  .nav button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+  .nav button:disabled{opacity:.4;cursor:default}
+  .pos{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;min-width:120px;text-align:center}
+  .hint{color:var(--muted);font-size:11px;text-align:center;margin-top:8px}
+  kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:11px}
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h1>ERP Concept Cards</h1>
+      <div class="sub">Atomic granularity · 🗄️ SQL · ⚙️ Backend (.NET) · ⚛️ Frontend (React) · read each line like a story</div>
+    </div>
+    <div class="counter" id="counter">1 / 52</div>
+  </div>
+
+  <div class="filters">
+    <button class="chip layer on" data-layer="all">All layers</button>
+    <button class="chip layer" data-layer="sql">🗄️ SQL</button>
+    <button class="chip layer" data-layer="be">⚙️ Backend</button>
+    <button class="chip layer" data-layer="fe">⚛️ Frontend</button>
+    <select class="cat" id="catSel"><option value="all">All categories</option></select>
+  </div>
+  <div class="filters tiers">
+    <button class="chip on" data-tier="all">All tiers</button>
+    <button class="chip" data-tier="g">🟢 Fundamental</button>
+    <button class="chip" data-tier="y">🟡 Important</button>
+    <button class="chip" data-tier="b">🔵 Advanced</button>
+  </div>
+  <div class="bar"><i id="barFill"></i></div>
+
+  <div id="stage"></div>
+
+  <div class="nav">
+    <button id="prev">◀ Prev</button>
+    <div class="pos" id="pos">1 / 52</div>
+    <button id="next">Next ▶</button>
+  </div>
+  <div class="hint">Filter by layer / category / tier · <kbd>←</kbd> <kbd>→</kbd> to move · <kbd>R</kbd> reveals the answer</div>
+
+<script>
+// tier: g=🟢 Fundamental, y=🟡 Important, b=🔵 Advanced ; star=⭐ used in this project
+// lines: [codeFragment, plain-English story] — narrate the snippet line by line
+const SQL_CARDS = [
+  { cat:'SQL Fundamentals', tier:'g', star:true, concept:'WHERE', anchor:'SalesQueries.cs · WHERE s.year = @Year AND s.month = @Month',
+    code:`WHERE s.year = @Year AND s.month = @Month`,
+    lines:[
+      [`WHERE`,`Hey SQL — before you do anything else, throw away every row that fails the test that follows.`],
+      [`s.year = @Year`,`Keep a row only if its year equals the year I passed in.`],
+      [`AND s.month = @Month`,`AND, at the same time, its month must match mine too.`]],
+    desc:`Filters rows <span class="em">before</span> any grouping happens. It sees raw rows one at a time — so it can't see <code class="inl">SUM()</code> yet.`,
+    q:`Does <code class="inl">WHERE s.year = 2026</code> run before or after rows are grouped — and what work does that save?`,
+    a:`<span class="em">Before.</span> It drops non-2026 rows first, so GROUP BY and the aggregates only chew through what survived.` },
+
+  { cat:'SQL Fundamentals', tier:'g', star:true, concept:'DISTINCT', anchor:'SalesQueries.cs · COUNT(DISTINCT customer_code)',
+    code:`COUNT(DISTINCT customer_code) AS Nokta`,
+    lines:[
+      [`COUNT(`,`Count things for me…`],
+      [`DISTINCT customer_code`,`…but first squash repeated customer codes down to one each.`],
+      [`) AS Nokta`,`Call that final number "Nokta".`]],
+    desc:`Removes duplicates before counting. <span class="em">Nokta</span> counts customers, so many invoices for one customer still count once.`,
+    q:`A salesman invoices customer <b>C</b> three times in January. How much does C add to his <code class="inl">Nokta</code>?`,
+    a:`<span class="em">1.</span> DISTINCT collapses the three invoices to one unique <code class="inl">customer_code</code>.` },
+
+  { cat:'SQL Fundamentals', tier:'g', star:true, concept:'NOT IN — the NULL trap', anchor:'SalesQueries.cs · salesman_code NOT IN (...)',
+    code:`x NOT IN (SELECT code FROM other_table)`,
+    lines:[
+      [`x NOT IN (`,`Keep x only if it is NOT found anywhere in this list…`],
+      [`SELECT code FROM other_table`,`…the list being every code from the other table.`],
+      [`)`,`Watch out: if that list hides even one NULL, SQL gets unsure about everything and returns nothing.`]],
+    desc:`Excludes matches — but one <code class="inl">NULL</code> in the subquery makes the whole <code class="inl">NOT IN</code> return <b>zero</b> rows.`,
+    q:`The subquery returns one <code class="inl">NULL</code> row. How many rows does the outer query return — and what's the fix?`,
+    a:`<span class="em">Zero.</span> NULL poisons the comparison to UNKNOWN for every row. Fix: <code class="inl">WHERE code IS NOT NULL</code>, or use <code class="inl">NOT EXISTS</code>.` },
+
+  { cat:'SQL Fundamentals', tier:'g', star:true, concept:"LIKE 'DP%'", anchor:"CustomersQueries.cs · customer_code NOT LIKE 'DP%'",
+    code:`customer_code NOT LIKE 'DP%'`,
+    lines:[
+      [`customer_code NOT LIKE`,`Keep the row only if the customer code does NOT match the pattern…`],
+      [`'DP%'`,`…the pattern being "starts with DP, then anything." (% = any run of characters.)`]],
+    desc:`Wildcard match; <code class="inl">'DP%'</code> = starts with DP. Used to exclude depot/internal accounts.`,
+    q:`Of <b>DP0086</b>, <b>DT0005</b>, <b>ADP12</b> — which does <code class="inl">NOT LIKE 'DP%'</code> exclude?`,
+    a:`Only <span class="em">DP0086</span> (starts with DP). DT0005 starts "DT"; ADP12 has DP but not at the front.` },
+
+  { cat:'SQL Fundamentals', tier:'g', star:true, concept:'BETWEEN … AND …', anchor:'SalesQueries.cs · due_date BETWEEN @From::DATE AND @To::DATE',
+    code:`due_date BETWEEN '2026-01-01' AND '2026-01-31'`,
+    lines:[
+      [`due_date BETWEEN`,`Keep rows whose due_date sits inside a range…`],
+      [`'2026-01-01'`,`…starting at this low date (included)…`],
+      [`AND '2026-01-31'`,`…up to this high date (also included). Low first — it won't reorder for you.`]],
+    desc:`Inclusive on <span class="em">both</span> ends. Reverse the bounds and you silently get zero rows.`,
+    q:`Is Jan&nbsp;31 included? Is Feb&nbsp;1?`,
+    a:`Jan&nbsp;31 <span class="em">yes</span> (inclusive). Feb&nbsp;1 <span class="em">no</span>.` },
+
+  { cat:'NULL Handling', tier:'g', star:true, concept:'IS NULL semantics', anchor:'CustomersQueries.cs · oldest_unpaid_date IS NULL',
+    code:`WHERE x IS NULL     -- not  x = NULL`,
+    lines:[
+      [`WHERE x IS NULL`,`Hey SQL — hand me the rows where x is genuinely empty/unknown.`],
+      [`-- not  x = NULL`,`Don't write x = NULL: "unknown equals unknown" is never true, so you'd get nothing.`]],
+    desc:`NULL isn't equal to anything — not even another NULL. Test it with <code class="inl">IS NULL</code>, not <code class="inl">=</code>.`,
+    q:`Why does <code class="inl">WHERE x = NULL</code> return no rows even where x really is null?`,
+    a:`<code class="inl">= NULL</code> evaluates to <span class="em">UNKNOWN</span>, never TRUE. Only <code class="inl">IS NULL</code> tests for null.` },
+
+  { cat:'Aggregation', tier:'y', star:true, concept:'SUM(CASE …) — sign inversion', anchor:'export-sales-both-firms.js · TRCODE 3 → × −1',
+    code:`SUM(CASE WHEN STL.TRCODE = 3
+         THEN STL.LINENET * -1
+         ELSE STL.LINENET END)`,
+    lines:[
+      [`SUM(`,`Add a pile of numbers up for me…`],
+      [`CASE WHEN STL.TRCODE = 3`,`…but check each line first: is this a return (code 3)?`],
+      [`THEN STL.LINENET * -1`,`If yes, flip its amount negative so it subtracts.`],
+      [`ELSE STL.LINENET`,`If no (a normal sale), keep it positive.`],
+      [`END)`,`Now total them: sales add, returns take away.`]],
+    desc:`Pivots within one sum — returns (TRCODE 3) subtract, sales add. The most repeated rule in the ERP.`,
+    q:`Sell ₺10,000 (TRCODE 8), return ₺2,000 (TRCODE 3). This SUM = ? Naive <code class="inl">SUM(LINENET)</code> = ?`,
+    a:`This = <span class="em">₺8,000</span>. Naive = <span class="em">₺12,000</span> (adds the return as a sale, +₺4,000 too high).` },
+
+  { cat:'Aggregation', tier:'b', star:true, concept:'COUNT(DISTINCT (a, b)) — tuple', anchor:'CollectionsQueries.cs · COUNT(DISTINCT (year, month))',
+    code:`COUNT(DISTINCT (year, month))`,
+    lines:[
+      [`COUNT(DISTINCT`,`Count the unique ones for me…`],
+      [`(year, month)`,`…where "unique" means a unique year-AND-month pair, judged together, not each alone.`],
+      [`)`,`So Jan-2026 and Jan-2025 land in two different buckets.`]],
+    desc:`Counts distinct <span class="em">combinations</span> via a row constructor — unique (year, month) buckets, not rows.`,
+    q:`Rows span Jan&nbsp;2026, Feb&nbsp;2026, Jan&nbsp;2025. What does it return?`,
+    a:`<span class="em">3</span> — three distinct (year, month) pairs.` },
+
+  { cat:'Aggregation', tier:'y', star:true, concept:'HAVING', anchor:"export-sales-both-firms.js · HAVING … NOT IN ('xDEPO')",
+    code:`GROUP BY salesman
+HAVING SUM(satis) > 1000000`,
+    lines:[
+      [`GROUP BY salesman`,`First pile the rows up — one pile per salesman.`],
+      [`HAVING SUM(satis) > 1000000`,`Now, AFTER summing each pile, keep only the piles whose total beats 1M.`]],
+    desc:`Filters <span class="em">groups</span> after aggregation — the only place an aggregate can sit in a filter.`,
+    q:`You wrote <code class="inl">WHERE SUM(satis) &gt; 1000000</code> and it errored. Which clause does it belong in, and why?`,
+    a:`<span class="em">HAVING.</span> WHERE runs before GROUP BY, so the sums don't exist yet; HAVING runs after.` },
+
+  { cat:'Aggregation', tier:'g', star:true, concept:'GROUP BY — the bare-column rule', anchor:'SalesQueries.cs · GROUP BY s.brand',
+    code:`SELECT brand, salesman_code, SUM(satis)
+FROM sales_data
+GROUP BY brand`,
+    lines:[
+      [`SELECT brand, salesman_code, SUM(satis)`,`I want brand, salesman, and a sum back…`],
+      [`GROUP BY brand`,`…but I only piled the rows by brand.`],
+      [`(SQL complains)`,`Each brand-pile holds many salesmen — "which one do I print?" Add salesman_code to GROUP BY or aggregate it.`]],
+    desc:`Every non-aggregated column in SELECT must be in GROUP BY — SQL can't pick one value from many.`,
+    q:`Why does the query above error?`,
+    a:`<code class="inl">salesman_code</code> is a <span class="em">bare</span> column not in GROUP BY. The brand group has many salesmen; SQL won't guess.` },
+
+  { cat:'Aggregation', tier:'y', star:true, concept:'NULLIF — guard division', anchor:'CashFlowQueries.cs · NULLIF(total_sales / days_span, 0)',
+    code:`total / NULLIF(days, 0)`,
+    lines:[
+      [`total /`,`Divide total by something…`],
+      [`NULLIF(days, 0)`,`…but if that something is exactly 0, hand back NULL instead of 0.`],
+      [`(result)`,`Dividing by NULL gives NULL (safe), dodging a divide-by-zero crash.`]],
+    desc:`<code class="inl">NULLIF(x, 0)</code> turns a zero divisor into NULL, so division never crashes.`,
+    q:`When <code class="inl">days = 0</code>, what does <code class="inl">total / NULLIF(days, 0)</code> produce?`,
+    a:`<code class="inl">NULLIF(0,0)</code> → NULL; total / NULL → <span class="em">NULL</span> (no error).` },
+
+  { cat:'Aggregation', tier:'b', star:true, concept:'FILTER (WHERE …)', anchor:"DeliveryTrackingQueries.cs · COUNT(*) FILTER (WHERE status = 'invoiced')",
+    code:`COUNT(*) FILTER (WHERE status = 'invoiced')`,
+    lines:[
+      [`COUNT(*)`,`Count rows for me…`],
+      [`FILTER (WHERE status = 'invoiced')`,`…but only the ones that are invoiced; quietly ignore the rest.`]],
+    desc:`PostgreSQL aggregate filter — count/sum only matching rows. Cleaner than a CASE inside the aggregate.`,
+    q:`Rewrite <code class="inl">COUNT(CASE WHEN status='invoiced' THEN 1 END)</code> with FILTER.`,
+    a:`<code class="inl">COUNT(*) FILTER (WHERE status = 'invoiced')</code> — same result, reads as English.` },
+
+  { cat:'CASE Expressions', tier:'y', star:true, concept:'CASE — bucketing (aging)', anchor:"CustomersQueries.cs · CASE WHEN overdue_days <= 30 THEN '1_30' …",
+    code:`CASE
+  WHEN overdue_days <= 30 THEN '1_30'
+  WHEN overdue_days <= 60 THEN '31_60'
+  ELSE '60_plus'
+END`,
+    lines:[
+      [`CASE`,`Let me label each row by checking conditions top to bottom…`],
+      [`WHEN overdue_days <= 30 THEN '1_30'`,`30 days late or fewer? Stamp it "1_30" and STOP.`],
+      [`WHEN overdue_days <= 60 THEN '31_60'`,`Otherwise 60 or fewer? Stamp "31_60".`],
+      [`ELSE '60_plus'`,`Anything still unlabelled → "60_plus".`],
+      [`END`,`First match wins; the rest never run.`]],
+    desc:`Buckets a continuous number into named labels. Top-to-bottom, <span class="em">first match wins</span>.`,
+    q:`<code class="inl">overdue_days = 30</code>. Which bucket, and why not the second branch?`,
+    a:`<span class="em">'1_30'</span> (30&lt;=30 on branch 1). CASE stops at the first TRUE.` },
+
+  { cat:'NULL Handling', tier:'g', star:true, concept:'COALESCE(a, b)', anchor:'SalesQueries.cs · COALESCE(s.satis, 0) AS Satis',
+    code:`COALESCE(s.satis, 0) AS Satis`,
+    lines:[
+      [`COALESCE(s.satis,`,`Give me the sales figure if it exists…`],
+      [`0)`,`…otherwise hand back 0, so the UI never sees a blank.`],
+      [`AS Satis`,`Name the result Satis.`]],
+    desc:`Returns the first non-NULL value. Guarantees the API never sends the UI a NULL.`,
+    q:`<code class="inl">COALESCE(s.satis, 0)</code> when <code class="inl">satis</code> is NULL?`,
+    a:`<span class="em">0</span> — skips the NULL, takes the literal.` },
+
+  { cat:'NULL Handling', tier:'y', star:true, concept:'COALESCE — 3+ arg fallback chain', anchor:'SalesQueries.cs · COALESCE(bd.pending_total, s.bekleyen, 0)',
+    code:`COALESCE(bd.pending_total, s.bekleyen, 0)`,
+    lines:[
+      [`COALESCE(bd.pending_total,`,`Try the live pending value first…`],
+      [`s.bekleyen,`,`…if that's empty, fall back to the stored one…`],
+      [`0)`,`…and if both are empty, settle for 0.`]],
+    desc:`A priority ladder: live → stored → zero. First non-NULL wins, left to right.`,
+    q:`<code class="inl">pending_total = NULL</code>, <code class="inl">bekleyen = 500</code>. Result?`,
+    a:`<span class="em">500</span> — skips the NULL live value, takes the stored fallback.` },
+
+  { cat:'Joins', tier:'g', star:true, concept:'LEFT JOIN', anchor:'SalesQueries.cs · LEFT JOIN bekleyen_agg bd ON …',
+    code:`FROM sales_data s
+LEFT JOIN bekleyen_agg bd ON …`,
+    lines:[
+      [`FROM sales_data s`,`Start with every sales row…`],
+      [`LEFT JOIN bekleyen_agg bd ON …`,`…glue on matching pending rows, but KEEP the sales row even if there's no match (fill the gaps with NULL).`]],
+    desc:`Keeps <span class="em">all</span> left rows; right columns become NULL when nothing matches — hence the COALESCE.`,
+    q:`A salesman has sales but no pending row. After the LEFT JOIN, what's his <code class="inl">pending_total</code>?`,
+    a:`<span class="em">NULL</span> — kept on the left, nothing on the right. That's why it's wrapped in COALESCE.` },
+
+  { cat:'Joins', tier:'y', star:true, concept:'Multi-column (composite) JOIN', anchor:'SalesQueries.cs · ON code AND brand AND firm',
+    code:`ON  s.salesman_code = bd.salesman_code
+AND s.brand       = bd.brand
+AND s.firm        = bd.firm`,
+    lines:[
+      [`ON  s.salesman_code = bd.salesman_code`,`Match the two sides where the salesman is the same…`],
+      [`AND s.brand = bd.brand`,`…AND the brand is the same…`],
+      [`AND s.firm = bd.firm`,`…AND the firm is the same. All three must line up, or it's the wrong row.`]],
+    desc:`Joins on a composite key — the row is identified by the full (salesman, brand, firm) tuple.`,
+    q:`If you joined on <code class="inl">salesman_code</code> alone, what goes wrong?`,
+    a:`Every brand/firm row on one side matches every one on the other → <span class="em">duplicate explosion</span>, inflating totals.` },
+
+  { cat:'Subqueries', tier:'y', star:true, concept:'Correlated subquery', anchor:'CashFlowQueries.cs · (SELECT MIN(firm) … WHERE supplier_code = w.supplier_code)',
+    code:`WHERE total = (
+  SELECT MAX(sub.total) FROM sub
+  WHERE sub.firm = outer.firm
+)`,
+    lines:[
+      [`WHERE total = (`,`Keep this row only if its total equals…`],
+      [`SELECT MAX(sub.total) FROM sub`,`…the biggest total…`],
+      [`WHERE sub.firm = outer.firm`,`…but only among rows belonging to THIS row's firm.`],
+      [`)`,`Because it points at outer.firm, I have to re-run this little query for every outer row.`]],
+    desc:`A subquery that <span class="em">references the outer row</span>, so it re-runs per row. The engine behind your Task&nbsp;D.`,
+    q:`How many times does the inner <code class="inl">MAX(...)</code> run, and what makes it "correlated"?`,
+    a:`<span class="em">Once per outer row.</span> It mentions <code class="inl">outer.firm</code>, so its answer changes per row — can't precompute.` },
+
+  { cat:'Subqueries', tier:'b', star:true, concept:'NOT EXISTS (anti-join)', anchor:'CollectionsQueries.cs · WHERE NOT EXISTS (SELECT 1 …)',
+    code:`WHERE NOT EXISTS (
+  SELECT 1 FROM balance_customers bc
+  WHERE bc.firm = cc.firm
+    AND bc.customer_code = cc.customer_code )`,
+    lines:[
+      [`WHERE NOT EXISTS (`,`Keep this customer only if NO match can be found…`],
+      [`SELECT 1 FROM balance_customers bc`,`…over in the balance list…`],
+      [`WHERE bc.firm = cc.firm AND bc.customer_code = cc.customer_code`,`…matching on firm + customer code.`],
+      [`)`,`Nothing matches → it's an orphan, keep it. And NULLs can't sabotage this, unlike NOT IN.`]],
+    desc:`Keeps rows with <span class="em">no</span> match in the subquery — the NULL-safe way to do <code class="inl">NOT IN</code>.`,
+    q:`Why is <code class="inl">NOT EXISTS</code> safer than <code class="inl">NOT IN</code> for finding non-matches?`,
+    a:`It checks row-by-row presence and is <span class="em">unaffected by NULLs</span>; NOT IN returns nothing if its list holds a NULL.` },
+
+  { cat:'Window Functions', tier:'b', star:true, concept:'SUM() OVER (PARTITION BY …)', anchor:'CustomersQueries.cs · SUM(debit) OVER (PARTITION BY … ORDER BY tx_date)',
+    code:`SUM(ce.debit) OVER (
+  PARTITION BY ce.customer_code
+  ORDER BY ce.tx_date )`,
+    lines:[
+      [`SUM(ce.debit) OVER (`,`Give me a running total of debits — but DON'T merge my rows away…`],
+      [`PARTITION BY ce.customer_code`,`…restart the total fresh for each customer…`],
+      [`ORDER BY ce.tx_date )`,`…adding them up in date order, one row at a time.`]],
+    desc:`A <span class="em">running total</span> per customer without collapsing rows. Powers the FIFO unpaid-balance logic.`,
+    q:`Does this collapse rows like <code class="inl">GROUP BY customer</code> would?`,
+    a:`<span class="em">No.</span> Each row stays — it just gets a column with the cumulative sum up to that row.` },
+];
+
+const BE_CARDS = [
+  { cat:'C# Language', tier:'g', star:true, concept:'async / await', anchor:'SalesService.cs · GetSalesByMonthAsync',
+    code:`public async Task<IEnumerable<SalesDto>> GetSalesByMonthAsync(...)
+{
+    var rows = await connection.QueryAsync<SalesDto>(sql, p);
+    return rows;
+}`,
+    lines:[
+      [`public async Task<...> GetSalesByMonthAsync(...)`,`Hey C# — this method is async; it returns a "promise of sales", not the sales right now.`],
+      [`var rows = await connection.QueryAsync<SalesDto>(sql, p);`,`Run the SQL. At "await", pause here and let this thread go help other requests until rows arrive.`],
+      [`return rows;`,`When they're back, resume and hand them out.`]],
+    desc:`<code class="inl">await</code> frees the thread while waiting on I/O — few threads serve many requests.`,
+    q:`While <code class="inl">await ...QueryAsync(...)</code> waits for Supabase, is the thread blocked idle?`,
+    a:`<span class="em">No.</span> It returns to the pool to serve others, then resumes after the await. That's the point of async.` },
+
+  { cat:'C# Language', tier:'y', star:true, concept:'LINQ pipeline (.Where/.GroupBy/.Sum)', anchor:'SalesService.cs · filter → map → GroupBy → Sum',
+    code:`sales.Where(d => d.Brand != "TOPLAM")
+     .GroupBy(d => d.SalesmanCode)
+     .Select(g => new { g.Key, Total = g.Sum(x => x.Satis) })`,
+    lines:[
+      [`sales.Where(d => d.Brand != "TOPLAM")`,`Take the sales, but drop the TOPLAM summary rows first.`],
+      [`.GroupBy(d => d.SalesmanCode)`,`Pile what's left into one group per salesman.`],
+      [`.Select(g => new { g.Key, Total = g.Sum(x => x.Satis) })`,`For each pile, build { salesman, total of their satis }.`]],
+    desc:`The in-memory twin of SQL GROUP BY/SUM. Drops TOPLAM so the salesman total isn't doubled.`,
+    q:`Why filter <code class="inl">Brand != "TOPLAM"</code> when the SQL already returns TOPLAM rows?`,
+    a:`SQL keeps TOPLAM for the single-brand view; the service drops it before summing so the total isn't <span class="em">doubled</span>.` },
+
+  { cat:'C# Language', tier:'y', star:true, concept:'record + with expression', anchor:'SalesService.cs · r with { Brand = GetDisplayBrand(r.Brand) }',
+    code:`r with { Brand = _brandMapping.GetDisplayBrand(r.Brand) }`,
+    lines:[
+      [`r with {`,`Make a COPY of this record, changing just one field…`],
+      [`Brand = _brandMapping.GetDisplayBrand(r.Brand)`,`…swap the raw DB brand for its display brand (JUNGLE→PELAGOS).`],
+      [`}`,`The original r is left untouched.`]],
+    desc:`<code class="inl">with</code> copies an immutable record with one field changed — non-destructive update.`,
+    q:`Does <code class="inl">r with { Brand = ... }</code> change <code class="inl">r</code>, or make a new object?`,
+    a:`A <span class="em">new</span> record; <code class="inl">r</code> is untouched (records are immutable).` },
+
+  { cat:'C# Language', tier:'y', star:true, concept:'Null-coalescing ??', anchor:'SalesController.cs · firm ?? 0',
+    code:`new { Year = year, Month = month, Firm = firm ?? 0 }`,
+    lines:[
+      [`new { Year = year, Month = month,`,`Build the parameter bag the query needs…`],
+      [`Firm = firm ?? 0 }`,`Use firm if it was given; if it's null, use 0 — which the SQL reads as "all firms".`]],
+    desc:`<code class="inl">a ?? b</code> = a unless null, then b. Bridges "param omitted" → "all firms".`,
+    q:`Called with no <code class="inl">firm</code> (null). What <code class="inl">Firm</code> reaches the SQL, and what's it mean?`,
+    a:`<code class="inl">0</code> → in <code class="inl">(@Firm = 0 OR …)</code> that's <span class="em">all firms, no filter</span>.` },
+
+  { cat:'Dapper', tier:'g', star:true, concept:'QueryAsync<T> + parameters', anchor:'every service · connection.QueryAsync<SalesDto>(sql, new {...})',
+    code:`await connection.QueryAsync<SalesDto>(
+    SalesQueries.GetSalesByMonthAndBrand,
+    new { Year = year, Month = month, Firm = firm ?? 0 });`,
+    lines:[
+      [`await connection.QueryAsync<SalesDto>(`,`Run a query and turn each row into a SalesDto…`],
+      [`SalesQueries.GetSalesByMonthAndBrand,`,`…using this SQL text…`],
+      [`new { Year = year, Month = month, Firm = firm ?? 0 });`,`…and plug these values in safely as @Year / @Month / @Firm.`]],
+    desc:`Dapper maps columns→properties and the anonymous object→<code class="inl">@params</code> (no SQL injection).`,
+    q:`How does Dapper connect <code class="inl">new { Year = year }</code> to <code class="inl">@Year</code>, and why is it safe?`,
+    a:`It matches the property <span class="em">name</span> to the @param and sends the value separately — never part of the SQL text.` },
+
+  { cat:'Dapper', tier:'g', star:true, concept:'using var connection', anchor:'every service method · using var connection = _dbFactory.CreateConnection()',
+    code:`using var connection = _dbFactory.CreateConnection();`,
+    lines:[
+      [`using var connection =`,`Borrow a database connection…`],
+      [`_dbFactory.CreateConnection();`,`…from the pool…`],
+      [`(the "using")`,`…and "using" promises to give it back automatically the moment this method ends.`]],
+    desc:`<code class="inl">using</code> returns the connection to the pool on scope exit. Forget it → pool exhausts, app hangs.`,
+    q:`What happens to the connection at the method's closing brace, and why does it matter under load?`,
+    a:`It's <span class="em">disposed → returned to the pool</span>. Leaking them exhausts the ~20-slot pool and requests start timing out.` },
+
+  { cat:'ASP.NET Core', tier:'y', star:true, concept:'AddScoped vs AddSingleton', anchor:'Program.cs · AddScoped<ISalesService> / AddSingleton<IBrandMappingService>',
+    code:`builder.Services.AddScoped<ISalesService, SalesService>();
+builder.Services.AddSingleton<IBrandMappingService, BrandMappingService>();`,
+    lines:[
+      [`AddScoped<ISalesService, SalesService>();`,`When someone needs ISalesService, build a FRESH SalesService for each request.`],
+      [`AddSingleton<IBrandMappingService, BrandMappingService>();`,`But BrandMapping — build it ONCE at startup and share that single instance forever.`]],
+    desc:`Scoped = one per request (per-request DB connection); Singleton = one for the app's life (loaded-once config).`,
+    q:`Why is <code class="inl">BrandMappingService</code> a Singleton but <code class="inl">SalesService</code> Scoped?`,
+    a:`BrandMapping loads JSON once and is read-only/shared → Singleton. SalesService holds per-request state → Scoped.` },
+
+  { cat:'ASP.NET Core', tier:'g', star:true, concept:'Constructor injection', anchor:'SalesController(ISalesService sales)',
+    code:`public SalesController(ISalesService sales) { _sales = sales; }`,
+    lines:[
+      [`public SalesController(ISalesService sales)`,`To build me, you must hand me an ISalesService…`],
+      [`{ _sales = sales; }`,`…I just stash it. The DI container supplies it — I never "new" one myself.`]],
+    desc:`The DI container supplies dependencies via the constructor. Depend on the <span class="em">interface</span>.`,
+    q:`Where does the <code class="inl">ISalesService</code> come from — who creates it?`,
+    a:`The DI container, via the <code class="inl">AddScoped&lt;ISalesService, SalesService&gt;()</code> registration. Also what makes it mockable in tests.` },
+
+  { cat:'ASP.NET Core', tier:'g', star:true, concept:'ControllerBase → Ok()/BadRequest()', anchor:'controllers · return Ok(result)',
+    code:`var result = await _sales.GetSalesByMonthAsync(...);
+return Ok(result);`,
+    lines:[
+      [`var result = await _sales.GetSalesByMonthAsync(...);`,`Ask the service for the sales and wait for them.`],
+      [`return Ok(result);`,`Wrap them in a "200 OK" HTTP response with the data as JSON.`]],
+    desc:`<code class="inl">Ok()/BadRequest()/NotFound()</code> from <code class="inl">ControllerBase</code> set the HTTP status + body.`,
+    q:`What status does <code class="inl">Ok(result)</code> send, vs <code class="inl">NotFound()</code>?`,
+    a:`<code class="inl">Ok</code> → <span class="em">200</span> + JSON. <code class="inl">NotFound</code> → <span class="em">404</span>, no body.` },
+
+  { cat:'ASP.NET Core', tier:'y', star:true, concept:'[FromQuery] model binding', anchor:'SalesController · [FromQuery] int? firm',
+    code:`public async Task<ActionResult<...>> GetSales(
+    int month, int year, [FromQuery] int? firm)`,
+    lines:[
+      [`public async Task<...> GetSales(`,`This endpoint takes some inputs…`],
+      [`int month, int year,`,`…month and year, pulled from the URL path…`],
+      [`[FromQuery] int? firm)`,`…and an optional firm read from the ?firm=… query string (null if absent).`]],
+    desc:`Binds a param from the URL query string. <code class="inl">int?</code> makes it optional.`,
+    q:`Request <code class="inl">/api/sales/1/2026?firm=224</code> → what are month, year, firm?`,
+    a:`<code class="inl">1</code>, <code class="inl">2026</code> (path), <code class="inl">224</code> (query). Omit <code class="inl">?firm</code> → null → <code class="inl">?? 0</code> → all firms.` },
+
+  { cat:'Auth', tier:'y', star:true, concept:'[Authorize] + JWT', anchor:'every controller · [Authorize]; Program.cs · AddJwtBearer',
+    code:`[Authorize]
+[ApiController]
+public class SalesController : ControllerBase`,
+    lines:[
+      [`[Authorize]`,`Hey framework — no valid login token, no entry (reject with 401).`],
+      [`[ApiController]`,`Treat this class as a JSON API controller (auto-validation, etc.).`],
+      [`public class SalesController : ControllerBase`,`It's a controller; the base class gives me Ok(), BadRequest()…`]],
+    desc:`Every request must carry a valid Supabase JWT; otherwise <span class="em">401</span> before your code runs.`,
+    q:`A request arrives with no <code class="inl">Authorization</code> header. Does <code class="inl">GetSales</code> run?`,
+    a:`<span class="em">No.</span> Auth middleware returns <span class="em">401</span> before the action executes.` },
+
+  { cat:'Design Patterns', tier:'g', star:true, concept:'Controller → Service → Queries', anchor:'SalesController → SalesService → SalesQueries',
+    code:`Controller  (HTTP)   → thin, returns Ok()
+Service     (logic)  → filter / map / aggregate
+Queries     (SQL)    → const strings`,
+    lines:[
+      [`Controller  (HTTP)`,`The controller only takes the request and hands back a response.`],
+      [`Service     (logic)`,`The service does the real thinking — filter, map brands, sum.`],
+      [`Queries     (SQL)`,`The query class just holds the raw SQL text as constants.`]],
+    desc:`The 3-layer spine: HTTP handling / business logic / SQL text. Each layer has one job.`,
+    q:`Brand-mapping (JUNGLE→PELAGOS) belongs in which layer, and why not the controller?`,
+    a:`The <span class="em">service</span>. Controllers stay thin so logic is testable/reusable; SQL classes hold only query text.` },
+
+  { cat:'Business Logic', tier:'y', star:true, concept:'HashSet + OrdinalIgnoreCase', anchor:'BrandMappingService · _hiddenSalesmen, IsHiddenSalesman()',
+    code:`_hiddenSalesmen = new HashSet<string>(list,
+    StringComparer.OrdinalIgnoreCase);
+bool IsHiddenSalesman(string s) => _hiddenSalesmen.Contains(s);`,
+    lines:[
+      [`_hiddenSalesmen = new HashSet<string>(list,`,`Drop all hidden salesman codes into a fast lookup set…`],
+      [`StringComparer.OrdinalIgnoreCase);`,`…and tell it to ignore upper/lower case, so xDEPO and XDEPO are treated the same.`],
+      [`IsHiddenSalesman(string s) => _hiddenSalesmen.Contains(s);`,`To check one, just ask the set "is it in here?" — instant (O(1)).`]],
+    desc:`O(1) membership test; <code class="inl">OrdinalIgnoreCase</code> fixes the case bug that bites raw SQL.`,
+    q:`Logo has <code class="inl">xDEPO</code>. Why does <code class="inl">.Contains("XDEPO")</code> return true here, when SQL <code class="inl">NOT IN ('XDEPO')</code> misses it?`,
+    a:`The set ignores case. Raw SQL comparison is case-<span class="em">sensitive</span> — which is why summary SQL must <code class="inl">UPPER()</code>.` },
+
+  { cat:'C# Language', tier:'b', star:true, concept:'BackgroundService.ExecuteAsync', anchor:'ReportSchedulerService : BackgroundService',
+    code:`protected override async Task ExecuteAsync(CancellationToken stop)
+{
+    while (!stop.IsCancellationRequested) { /* check time, send */ }
+}`,
+    lines:[
+      [`protected override async Task ExecuteAsync(CancellationToken stop)`,`This is the background worker's main loop, started together with the app.`],
+      [`while (!stop.IsCancellationRequested)`,`Keep looping until the app says "time to shut down"…`],
+      [`{ /* check time, send */ }`,`…each round: check the Turkish clock, send the report if it's due.`]],
+    desc:`A long-running worker. The token lets the host stop it cleanly on shutdown.`,
+    q:`What's the role of <code class="inl">CancellationToken stop</code> in the loop?`,
+    a:`On shutdown the host <span class="em">signals</span> it; the loop sees that and exits cleanly instead of being killed mid-work.` },
+
+  { cat:'Dapper', tier:'y', star:true, concept:'::TEXT cast for Dapper', anchor:'SalesQueries.cs · invoice_date::TEXT AS InvoiceDate',
+    code:`invoice_date::TEXT AS InvoiceDate`,
+    lines:[
+      [`invoice_date::TEXT`,`Turn the DATE into plain text before sending it back…`],
+      [`AS InvoiceDate`,`…and name it InvoiceDate, so the C# string property can hold it directly.`]],
+    desc:`Npgsql can't map a PG <code class="inl">DATE</code> onto a C# <code class="inl">string</code>; the <code class="inl">::TEXT</code> cast fixes it.`,
+    q:`The DTO has <code class="inl">string InvoiceDate</code>. Why cast <code class="inl">::TEXT</code> instead of returning the raw date?`,
+    a:`Dapper maps a SQL DATE to <code class="inl">DateTime</code>, not <code class="inl">string</code> — so it'd fail. <code class="inl">::TEXT</code> hands it a bindable string.` },
+
+  { cat:'C# Language', tier:'y', star:true, concept:'Nullable reference (string?)', anchor:'CashFlowController · string? from, string? to',
+    code:`public IActionResult Get([FromQuery] string? from, string? to)`,
+    lines:[
+      [`public IActionResult Get(`,`This endpoint takes…`],
+      [`[FromQuery] string? from, string? to)`,`…an optional from/to date. The ? means "might be null" — the compiler nags you to handle that.`]],
+    desc:`The <code class="inl">?</code> marks a reference type as nullable; the compiler warns before an unchecked deref.`,
+    q:`What does the compiler do differently for <code class="inl">string?</code> vs <code class="inl">string</code> at <code class="inl">from.Length</code>?`,
+    a:`For <code class="inl">string?</code> it <span class="em">warns</span> ("may be null") until you check; for <code class="inl">string</code> it assumes non-null.` },
+];
+
+const FE_CARDS = [
+  { cat:'React Core', tier:'g', star:true, concept:'useState', anchor:'every interactive component · const [x, setX] = useState(...)',
+    code:`const [expanded, setExpanded] = useState(false);`,
+    lines:[
+      [`const [expanded, setExpanded]`,`Give me a piece of state and a setter to change it…`],
+      [`= useState(false);`,`…starting at false. Calling setExpanded re-renders the component with the new value.`]],
+    desc:`Local state + setter. Setting it schedules a re-render with the new value.`,
+    q:`After <code class="inl">setExpanded(true)</code>, is <code class="inl">expanded</code> already <code class="inl">true</code> on the next line?`,
+    a:`<span class="em">No.</span> It stays the old value this render; the new value shows on the <span class="em">next</span> render.` },
+
+  { cat:'React Core', tier:'y', star:true, concept:'useEffect cleanup', anchor:'useIsMobile.ts · return () => mql.removeEventListener(...)',
+    code:`useEffect(() => {
+  const mql = window.matchMedia('(max-width: 768px)');
+  mql.addEventListener('change', onChange);
+  return () => mql.removeEventListener('change', onChange);
+}, []);`,
+    lines:[
+      [`useEffect(() => {`,`Hey React — after you render, run this setup block.`],
+      [`const mql = window.matchMedia('(max-width: 768px)');`,`Make a live sensor that's true when the screen is ≤768px wide.`],
+      [`mql.addEventListener('change', onChange);`,`Whenever that flips, call onChange.`],
+      [`return () => mql.removeEventListener('change', onChange);`,`And here's the cleanup: when I unmount, unsubscribe this listener.`],
+      [`}, []);`,`The empty [] means: do this setup once, on mount.`]],
+    desc:`The returned function tears down subscriptions on unmount — no leaked listeners.`,
+    q:`What breaks if you delete the <code class="inl">return () => removeEventListener(...)</code> line?`,
+    a:`Every mount adds a listener that's never removed → <span class="em">memory leak</span> + duplicate handlers firing.` },
+
+  { cat:'React Core', tier:'g', star:true, concept:'useEffect dependency array', anchor:'AuthContext.tsx · useEffect(fn, [fetchProfile])',
+    code:`useEffect(() => { ... }, [fetchProfile]);`,
+    lines:[
+      [`useEffect(() => { ... },`,`Run this side-effect…`],
+      [`[fetchProfile]);`,`…again only when fetchProfile changes. ([] = once on mount; no array = every render.)`]],
+    desc:`The array controls when the effect re-runs: <code class="inl">[]</code> once, <code class="inl">[x]</code> on x change, omitted = always.`,
+    q:`Difference between <code class="inl">[]</code> and omitting the dependency array entirely?`,
+    a:`<code class="inl">[]</code> = <span class="em">once</span> (mount). Omitting = after <span class="em">every</span> render — usually a bug (can loop forever).` },
+
+  { cat:'React Core', tier:'y', star:true, concept:'useMemo', anchor:'SalesPage.tsx · aggregate/sort raw API rows',
+    code:`const rows = useMemo(() => aggregate(data), [data]);`,
+    lines:[
+      [`const rows = useMemo(`,`Remember a computed value so we don't redo it on every render…`],
+      [`() => aggregate(data),`,`…the value being the aggregated rows…`],
+      [`[data]);`,`…and only recompute when data changes.`]],
+    desc:`Caches an expensive computation; recomputes only when a dependency changes.`,
+    q:`An unrelated <code class="inl">tooltip</code> state changes and re-renders. Does <code class="inl">aggregate(data)</code> run again?`,
+    a:`<span class="em">No</span> — <code class="inl">data</code> didn't change, so the cached result is returned.` },
+
+  { cat:'Data Fetching', tier:'g', star:true, concept:'queryKey', anchor:"useSales.ts · ['sales', month, year, brand, firm]",
+    code:`queryKey: ['sales', month, year, brand, firm, includeHiddenSalesmen]`,
+    lines:[
+      [`queryKey: [`,`This array is the cache label for this fetch…`],
+      [`'sales', month, year, brand, firm, includeHiddenSalesmen`,`…meaning "sales for this exact month/year/brand/firm/toggle".`],
+      [`]`,`Same label → reuse the cache; change any item → it's a new query, refetch.`]],
+    desc:`The cache <span class="em">fingerprint</span>. Same key → instant cache; any change → refetch.`,
+    q:`View Jan, then Feb, then Jan again. How many network requests fire?`,
+    a:`<span class="em">Two.</span> The second Jan matches the cached key → cached data, no request.` },
+
+  { cat:'Data Fetching', tier:'y', star:true, concept:'enabled (query gate)', anchor:'useSales.ts · enabled: month > 0 && year > 0',
+    code:`enabled: enabled && month > 0 && year > 0`,
+    lines:[
+      [`enabled:`,`Only let this fetch run when…`],
+      [`enabled && month > 0 && year > 0`,`…it's switched on AND month and year are real (not the 0 they hold on the first render).`]],
+    desc:`A gate — blocks the query until conditions are met. Stops a wasted call with <code class="inl">month=0</code>.`,
+    q:`On first render <code class="inl">month</code> is 0. Why does <code class="inl">enabled</code> matter?`,
+    a:`It blocks a pointless call for month 0; the query waits until month/year are real, then fires once.` },
+
+  { cat:'Data Fetching', tier:'y', star:true, concept:'useMutation', anchor:'useDailyReport.ts / useAdmin.ts · useMutation(...)',
+    code:`const m = useMutation({
+  mutationFn: api.save,
+  onSuccess: () => qc.invalidateQueries(...)
+});`,
+    lines:[
+      [`const m = useMutation({`,`Set up a "write" action (not a read)…`],
+      [`mutationFn: api.save,`,`…what it does: call api.save…`],
+      [`onSuccess: () => qc.invalidateQueries(...)`,`…and after it succeeds, throw away stale caches so the screen refreshes.`],
+      [`});`,`It runs only when you call m.mutate(payload).`]],
+    desc:`For writes (POST/PUT/DELETE). Triggered by an action, then invalidates caches to refetch.`,
+    q:`Why <code class="inl">useMutation</code> for "save" instead of <code class="inl">useQuery</code>?`,
+    a:`useQuery auto-runs on mount and is for reads; useMutation is <span class="em">triggered</span>, changes server state, and can invalidate caches.` },
+
+  { cat:'React Core', tier:'g', star:true, concept:'Lists + key prop', anchor:'BrandFilter.tsx · brands.map(b => <button key={b}>)',
+    code:`{brands.map(brand => (
+  <button key={brand} onClick={() => onChange(brand)}>{brand}</button>
+))}`,
+    lines:[
+      [`{brands.map(brand => (`,`For each brand in the list, make a button…`],
+      [`<button key={brand}`,`…tag it with a stable key (the brand name) so React can track which is which…`],
+      [`onClick={() => onChange(brand)}>{brand}</button>`,`…and clicking it tells the parent which brand was picked.`]],
+    desc:`<code class="inl">key</code> gives each item a stable identity so React patches the DOM minimally.`,
+    q:`What goes wrong if you use the array <span class="em">index</span> as key on a reorderable list?`,
+    a:`React matches by position, so on reorder it can keep the <span class="em">wrong</span> DOM/state on a row. Use a stable id.` },
+
+  { cat:'TypeScript', tier:'y', star:true, concept:'Nullish coalescing ?? (falsy trap)', anchor:"lib/constants.ts · VITE_API_BASE_URL ?? 'http://...'",
+    code:`const API = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000';`,
+    lines:[
+      [`const API = import.meta.env.VITE_API_BASE_URL`,`Use the configured API URL…`],
+      [`?? 'http://localhost:5000';`,`…but fall back to localhost ONLY if it's null/undefined — an empty string "" is kept on purpose (= same origin).`]],
+    desc:`<code class="inl">??</code> falls back on null/undefined only — not on falsy <code class="inl">''</code> or <code class="inl">0</code>.`,
+    q:`Prod sets <code class="inl">VITE_API_BASE_URL=''</code>. Why <code class="inl">??</code> and not <code class="inl">||</code>?`,
+    a:`<code class="inl">||</code> treats <code class="inl">''</code> as falsy → wrongly uses localhost in prod. <code class="inl">??</code> keeps the intentional empty string.` },
+
+  { cat:'TypeScript', tier:'g', star:true, concept:'Optional chaining ?.', anchor:'AuthContext.tsx · profile?.hiddenModules?.includes(module)',
+    code:`profile?.hiddenModules?.includes(module)`,
+    lines:[
+      [`profile?.`,`If profile exists…`],
+      [`hiddenModules?.`,`…and it has a hiddenModules list…`],
+      [`includes(module)`,`…check whether this module is in it. If any link is null, quietly return undefined — no crash.`]],
+    desc:`Short-circuits to <code class="inl">undefined</code> the moment any link is null, instead of throwing.`,
+    q:`If <code class="inl">profile</code> is null, what does the expression return — vs plain <code class="inl">profile.hiddenModules</code>?`,
+    a:`Returns <span class="em">undefined</span> safely. Without <code class="inl">?.</code> it throws a TypeError on null.` },
+
+  { cat:'React Patterns', tier:'y', star:true, concept:'Context + custom useContext hook', anchor:'useAuth() / useSharedFilters() · throws outside Provider',
+    code:`export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be inside AuthProvider');
+  return ctx;
+}`,
+    lines:[
+      [`const ctx = useContext(AuthContext);`,`Grab the shared auth state from context…`],
+      [`if (!ctx) throw new Error('...AuthProvider');`,`…if it's missing, you forgot to wrap in the Provider — shout loudly right now.`],
+      [`return ctx;`,`Otherwise hand back the auth state.`]],
+    desc:`Shares global state without prop-drilling; the wrapper throws if used outside its Provider.`,
+    q:`Why throw when context is null instead of just returning it?`,
+    a:`Null context = a missing Provider (dev mistake). Throwing surfaces it immediately with a clear message.` },
+
+  { cat:'State Management', tier:'y', star:true, concept:'usePersistedState (sessionStorage)', anchor:'usePersistedState.ts · survives refresh via sessionStorage',
+    code:`const [tab, setTab] = usePersistedState('collections:tab', 'main');`,
+    lines:[
+      [`const [tab, setTab] = usePersistedState(`,`State that remembers itself across a page refresh…`],
+      [`'collections:tab', 'main');`,`…stored under this key, defaulting to "main" the first time.`]],
+    desc:`Like useState but mirrored to <code class="inl">sessionStorage</code> — survives refresh, not a new tab.`,
+    q:`Refresh → tab remembered. New tab → default. Why?`,
+    a:`<code class="inl">sessionStorage</code> is per-tab: survives reload in the same tab, not shared to new ones. (localStorage would persist everywhere.)` },
+
+  { cat:'React Core', tier:'y', star:true, concept:'lazy() + Suspense (code splitting)', anchor:"App.tsx · lazy(() => import('@/features/sales'))",
+    code:`const SalesPage = lazy(() => import('@/features/sales'));
+<Suspense fallback={<Spinner/>}><SalesPage/></Suspense>`,
+    lines:[
+      [`const SalesPage = lazy(() => import('@/features/sales'));`,`Don't download the Sales page's code until it's actually needed.`],
+      [`<Suspense fallback={<Spinner/>}>`,`While that chunk loads, show a spinner…`],
+      [`<SalesPage/></Suspense>`,`…then swap in the real page once it's ready.`]],
+    desc:`Each page is a separate JS chunk loaded on navigation; Suspense shows a fallback meanwhile.`,
+    q:`Benefit of <code class="inl">lazy(() => import(...))</code> per route vs importing every page upfront?`,
+    a:`The browser only downloads the page you open, so the <span class="em">initial</span> bundle is small and boot is fast.` },
+
+  { cat:'TypeScript', tier:'y', star:true, concept:'as const', anchor:'lib/constants.ts · FIRMS = { COMOGLU: 224 } as const',
+    code:`export const FIRMS = { COMOGLU: 224, YEDITEPE: 10 } as const;`,
+    lines:[
+      [`export const FIRMS = { COMOGLU: 224, YEDITEPE: 10 }`,`Define the firm codes as an object…`],
+      [`as const;`,`…and freeze them as exact literals (224, not "some number"), so the types stay precise.`]],
+    desc:`Freezes to readonly <span class="em">literal</span> types — <code class="inl">FIRMS.COMOGLU</code> is exactly <code class="inl">224</code>.`,
+    q:`Without <code class="inl">as const</code>, what's the type of <code class="inl">FIRMS.COMOGLU</code> — and why does it matter?`,
+    a:`Without it, <code class="inl">number</code>. With it, the literal <code class="inl">224</code> — so you can build a precise union (<code class="inl">224 | 10</code>).` },
+
+  { cat:'Routing', tier:'y', star:true, concept:'ProtectedRoute (module RBAC)', anchor:'App.tsx · <ProtectedRoute module="sales">',
+    code:`<ProtectedRoute module="sales"><SalesPage/></ProtectedRoute>`,
+    lines:[
+      [`<ProtectedRoute module="sales">`,`Before showing anything, check the user is allowed into the "sales" module…`],
+      [`<SalesPage/>`,`…if allowed, render the Sales page…`],
+      [`</ProtectedRoute>`,`…if not, redirect them away.`]],
+    desc:`A wrapper that checks auth + module access before rendering; else redirects.`,
+    q:`A logged-in user without "sales" access hits <code class="inl">/sales</code>. What happens?`,
+    a:`ProtectedRoute blocks the render and <span class="em">redirects</span>, since <code class="inl">hasModuleAccess('sales')</code> is false.` },
+
+  { cat:'React Core', tier:'g', star:true, concept:'Conditional render &&', anchor:'App.tsx · {updateAvailable && <UpdateBanner/>}',
+    code:`{updateAvailable && <UpdateBanner />}`,
+    lines:[
+      [`{updateAvailable &&`,`If an update is available…`],
+      [`<UpdateBanner />}`,`…show the banner; if not, render nothing. (Careful: a 0 on the left prints "0".)`]],
+    desc:`Short-circuit render: true → element, false → nothing.`,
+    q:`What does <code class="inl">{count &amp;&amp; &lt;Badge/&gt;}</code> render when <code class="inl">count</code> is <code class="inl">0</code>?`,
+    a:`It renders <span class="em">0</span> (a renderable number!). Use <code class="inl">{count &gt; 0 &amp;&amp; …}</code> to be safe.` },
+];
+
+const CARDS = [
+  ...SQL_CARDS.map(c=>({...c, layer:'sql'})),
+  ...BE_CARDS.map(c=>({...c, layer:'be'})),
+  ...FE_CARDS.map(c=>({...c, layer:'fe'})),
+];
+
+const layerMeta = { sql:{emoji:'🗄️',name:'SQL'}, be:{emoji:'⚙️',name:'Backend'}, fe:{emoji:'⚛️',name:'Frontend'} };
+const stage=document.getElementById('stage'), counter=document.getElementById('counter'),
+      posEl=document.getElementById('pos'), barFill=document.getElementById('barFill'),
+      prevBtn=document.getElementById('prev'), nextBtn=document.getElementById('next'),
+      catSel=document.getElementById('catSel');
+const tierClass={g:'t-g',y:'t-y',b:'t-b'}, tierLabel={g:'🟢 Fundamental',y:'🟡 Important',b:'🔵 Advanced'},
+      preTier={g:'tl-g',y:'tl-y',b:'tl-b'};
+let layerFilter='all', tierFilter='all', catFilter='all', i=0;
+
+function rebuildCats(){
+  const cats=[...new Set(CARDS.filter(c=>layerFilter==='all'||c.layer===layerFilter).map(c=>c.cat))];
+  catSel.innerHTML='<option value="all">All categories</option>'+cats.map(c=>`<option value="${c}">${c}</option>`).join('');
+  catFilter='all';
+}
+function list(){ return CARDS.filter(c=>
+  (layerFilter==='all'||c.layer===layerFilter)&&
+  (tierFilter==='all'||c.tier===tierFilter)&&
+  (catFilter==='all'||c.cat===catFilter)); }
+
+function render(){
+  const L=list();
+  if(!L.length){ stage.innerHTML='<div class="card">No cards match this filter.</div>';
+    counter.textContent='0 / 0'; posEl.textContent='0 / 0'; barFill.style.width='0';
+    prevBtn.disabled=nextBtn.disabled=true; return; }
+  i=Math.max(0,Math.min(i,L.length-1));
+  const c=L[i], lm=layerMeta[c.layer];
+  const card=document.createElement('div'); card.className='card';
+
+  const meta=document.createElement('div'); meta.className='meta';
+  meta.innerHTML='<span class="cat">'+lm.emoji+' '+lm.name+' · '+c.cat+'</span><span class="spacer"></span>'+
+    (c.star?'<span class="star">★ used here</span>':'')+
+    '<span class="tier '+tierClass[c.tier]+'">'+tierLabel[c.tier]+'</span>';
+  card.appendChild(meta);
+
+  const h2=document.createElement('h2'); h2.textContent=c.concept; card.appendChild(h2);
+  const an=document.createElement('div'); an.className='anchor'; an.innerHTML='📍 '+c.anchor.replace('·','<b>·</b>'); card.appendChild(an);
+
+  if(c.code){ const pre=document.createElement('pre'); pre.className=preTier[c.tier];
+    const code=document.createElement('code'); code.textContent=c.code; pre.appendChild(code); card.appendChild(pre); }
+
+  if(c.lines && c.lines.length){
+    const walk=document.createElement('div'); walk.className='walk';
+    const lbl=document.createElement('div'); lbl.className='lbl'; lbl.textContent='📖 Read it like a story'; walk.appendChild(lbl);
+    c.lines.forEach(([codeFrag, say])=>{
+      const row=document.createElement('div'); row.className='wline';
+      const wc=document.createElement('span'); wc.className='wcode'; wc.textContent=codeFrag;
+      const ws=document.createElement('span'); ws.className='wsay'; ws.textContent=say;
+      row.appendChild(wc); row.appendChild(ws); walk.appendChild(row);
+    });
+    card.appendChild(walk);
+  }
+
+  const d=document.createElement('div'); d.className='desc';
+  d.innerHTML='<div class="lbl">In one line</div><p>'+c.desc+'</p>'; card.appendChild(d);
+
+  const quiz=document.createElement('div'); quiz.className='quiz';
+  quiz.innerHTML='<div class="lbl">✍️ Practice</div><div class="qtext">'+c.q+'</div>'+
+    '<button class="reveal">Reveal answer</button><div class="answer">'+c.a+'</div>';
+  const btn=quiz.querySelector('.reveal'), ans=quiz.querySelector('.answer');
+  btn.onclick=()=>{ans.classList.toggle('show'); btn.textContent=ans.classList.contains('show')?'Hide answer':'Reveal answer';};
+  card.appendChild(quiz);
+
+  stage.innerHTML=''; stage.appendChild(card);
+  counter.textContent=(i+1)+' / '+L.length;
+  posEl.textContent=(i+1)+' / '+L.length;
+  barFill.style.width=((i+1)/L.length*100)+'%';
+  prevBtn.disabled=i===0; nextBtn.disabled=i===L.length-1;
+}
+function go(n){ i=n; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+prevBtn.onclick=()=>go(i-1); nextBtn.onclick=()=>go(i+1);
+catSel.onchange=()=>{catFilter=catSel.value; i=0; render();};
+document.querySelectorAll('.chip.layer').forEach(ch=>ch.onclick=()=>{
+  document.querySelectorAll('.chip.layer').forEach(x=>x.classList.remove('on')); ch.classList.add('on');
+  layerFilter=ch.dataset.layer; rebuildCats(); i=0; render();
+});
+document.querySelectorAll('.chip[data-tier]').forEach(ch=>ch.onclick=()=>{
+  document.querySelectorAll('.chip[data-tier]').forEach(x=>x.classList.remove('on')); ch.classList.add('on');
+  tierFilter=ch.dataset.tier; i=0; render();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'&&!nextBtn.disabled) go(i+1);
+  else if(e.key==='ArrowLeft'&&!prevBtn.disabled) go(i-1);
+  else if(e.key==='r'||e.key==='R'){const b=document.querySelector('.reveal'); if(b) b.click();}
+});
+rebuildCats(); render();
+</script>
+</body>
+</html>
